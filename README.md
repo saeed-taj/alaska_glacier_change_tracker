@@ -1,458 +1,251 @@
-# Open 3D Glacier Change Tracker
+# Alaska Glacier Change Tracker
 
+An on-demand workflow and web application for exploring glacier outlines and terrain across years. The project combines Landsat imagery retrieval through Google Earth Engine, GlaViTU inference, geospatial post-processing, a FastAPI backend, and a React/Cesium frontend.
 
-![pipeline](assets/image.png)
+The repository is a monorepo: clone it once to get the application, inference source, and frontend. Model weights are not stored in Git; the backend downloads them from Hugging Face when inference is first requested.
 
+![Project pipeline](alaska_glacier_change_tracker/assets/image.png)
 
-An automated, configuration-driven pipeline for generating, storing, inspecting, and comparing glacier outlines across historical satellite imagery in Alaska. The project combines Google Earth Engine imagery retrieval, GlaViTU inference, geospatial post-processing, reusable result packages, and an API for requesting and monitoring processing jobs.
+## Project status
 
-![Frontend](assets/image_03.png)
+- The backend is configured for Gulkana, Wolverine, and Mendenhall glaciers.
+- The frontend is implemented and can run against the API or in mock mode.
+- The full 2003–present time series has not been generated and scientifically reviewed for every glacier.
+- Area and overlap comparisons against RGI v7 are reference checks, not proof of year-specific ground truth or validated glacier change.
 
-**Contributor:** [@saeed-taj](https://github.com/saeed-taj)  
-**Initial configured glacier targets:** Gulkana, Wolverine, and Mendenhall  
-**Reference inventory:** Randolph Glacier Inventory (RGI) v7  
-**Historical period under investigation:** 2003–2026
+## Repository layout
 
-> **Status note:** The backend workflow is implemented and configured for Gulkana, Wolverine, and Mendenhall. This does not mean that every year from 2003–2026 has already been processed, reviewed, or scientifically validated for all three glaciers. The historical time series and its consistency still require systematic evaluation.
+```text
+.
+├── alaska_glacier_change_tracker/  # FastAPI app, processing pipeline, config, tests and data
+├── scalable_glacier_mapping/       # GlaViTU inference source and project adapter
+├── glacier-frontend/
+│   └── glacier-frontend/           # React, Vite, TypeScript and Cesium app
+├── README.md
+└── .gitignore
+```
 
----
+Keep the three project directories as siblings. The backend defaults to finding `scalable_glacier_mapping/` next to `alaska_glacier_change_tracker/`. Do not move the inference directory without updating `GLAVITU_DIR`.
 
-## 1. Project motivation
+## Requirements
 
-Alaska contains thousands of glaciers, so a workflow that depends on manually running notebook cells for every glacier and year will not scale well. The project is intended to make glacier-change exploration more repeatable by automating the processing steps and allowing a user to request a particular glacier and year.
+The commands below are for Linux/macOS shells. Windows users may need to adapt activation commands.
 
-The project has two intended audiences:
+- Git
+- Python 3.13 for the API environment (the current local setup uses Python 3.13.7)
+- Conda or Miniconda and Python 3.10 for the inference environment
+- Node.js 18 or newer (Node.js 20 LTS recommended) and npm
+- A Google Earth Engine account and Cloud project to fetch imagery
+- Access to the Hugging Face model repository; a token is required only if that repository is private
+- DagsHub credentials are optional for remote package-cache reads and uploads
 
-- **General users:** Explore glacier outlines and terrain across years, inspect how the mapped extent changes, and compare selected years through a future web interface.
-- **Researchers:** Inspect the geospatial outputs, source imagery, model provenance, processing parameters, reference-outline comparisons, quality indicators, and other metadata needed to evaluate and reuse the results.
+The inference environment must use Python 3.10 and TensorFlow below 2.16 so the model runs with Keras 2. The current local inference environment uses Python 3.10.22. CPU inference is possible but may be slow; GPU support depends on the local TensorFlow/CUDA setup.
 
-The initial implementation focuses on three configured Alaska glacier targets: Gulkana, Wolverine, and Mendenhall. The longer-term proposal is to extend the same configuration-driven workflow to additional glaciers rather than creating a separate processing implementation for every target.
+## First-time setup
 
-## 2. Current glacier targets and configuration
+### 1. Clone the monorepo
 
-The application currently has three glacier targets configured in `config/glaciers.yaml`:
+```bash
+git clone https://github.com/saeed-taj/alaska_glacier_change_tracker.git alaska-glacier-project
+cd alaska-glacier-project
+```
 
-- **Gulkana Glacier**
+If cloning from another remote or a mentor-provided fork, substitute that repository URL. No separate clone or submodule initialization is needed for the frontend or inference source.
 
-![Frontend_gulkana](assets/image_04.png)
+### 2. Create the API environment
 
+```bash
+python3.13 -m venv glacier_map
+source glacier_map/bin/activate
+python -m pip install --upgrade pip
+python -m pip install \
+  fastapi "uvicorn[standard]" python-dotenv pyyaml \
+  huggingface_hub dagshub boto3
+deactivate
+```
 
-- **Wolverine Glacier**
-- **Mendenhall Glacier**
+This is the lightweight environment for the API process. TensorFlow and the geospatial inference stack belong in the separate environment below.
 
-All three are included in the configuration and are supported targets in the current application workflow. The configuration-driven design keeps glacier-specific settings separate from the shared processing logic.
+### 3. Create the inference and imagery environment
 
-This is important for extending the project. Adding another glacier should primarily require adding its configuration and checking that the required reference geometry, imagery coverage, projection, and processing assumptions are suitable. Each newly added target still needs to be tested and its outputs reviewed; configuration alone is not scientific validation.
+The following Conda environment uses the Python/TensorFlow compatibility required by the inference adapter:
 
-## 3. Processing pipeline
+```bash
+conda create -y -p "$PWD/venv310" -c conda-forge \
+  python=3.10 "tensorflow<2.16" h5py scikit-learn rioxarray geopandas \
+  tqdm matplotlib opencv rasterio pyproj scipy pyyaml pillow
+conda activate "$PWD/venv310"
+python -m pip install earthengine-api python-dotenv
+```
 
-The backend exposes an on-demand workflow for a requested glacier/year. Instead of manually launching each processing stage, a client can submit a request to the API. The backend checks whether the result or its inputs already exist and only performs the missing work.
+Install Earth Engine in this environment because the same interpreter will run imagery fetching. Keep this environment separate from the API environment.
 
-### 3.1 Pipeline stages
+### 4. Configure credentials and paths
 
-1. **Check the local result cache.**  
-   The backend first checks whether a completed glacier/year package is already available locally. If it is, the existing package can be reused.
+Copy the example configuration, then edit it:
 
-2. **Check remote DagsHub storage.**  
-   If the package is not available locally, the backend checks the remote DagsHub S3-compatible storage. An existing remote package can be retrieved instead of running inference again.
+```bash
+cp alaska_glacier_change_tracker/.env.example \
+   alaska_glacier_change_tracker/.env
+```
 
-3. **Check the imagery cache.**  
-   Before fetching new imagery, the workflow checks whether the required Landsat rasters have already been downloaded. Existing rasters are reused where possible, avoiding unnecessary Earth Engine requests.
+Set the paths to this clone and the Python executable inside `venv310`. To print the interpreter path:
 
-4. **Fetch imagery from Google Earth Engine when required.**  
-   If the required imagery is missing, the pipeline fetches the Landsat data through Google Earth Engine using the configured acquisition and preprocessing settings.
+```bash
+conda activate "$PWD/venv310"
+python -c "import sys; print(sys.executable)"
+```
 
-5. **Run GlaViTU inference.**  
-   The imagery is passed to the GlaViTU inference workflow to generate a glacier prediction.
+Edit `alaska_glacier_change_tracker/.env` and set at least:
 
-6. **Clean small polygons.**  
-   The prediction is post-processed to remove small polygon components according to the configured minimum-area rule.
+```dotenv
+PROJECT_DIR=/absolute/path/to/alaska-glacier-project/alaska_glacier_change_tracker
+GLAVITU_DIR=/absolute/path/to/alaska-glacier-project/scalable_glacier_mapping
+PY_FETCH=/absolute/path/to/alaska-glacier-project/venv310/bin/python
+PY_ML=/absolute/path/to/alaska-glacier-project/venv310/bin/python
 
-7. **Clip the prediction to the reference region.**  
-   The output is clipped using the corresponding RGI v7 glacier outline and configured buffer. The buffer is a processing parameter and can affect the resulting area and comparison statistics.
+HF_MODEL_REPO=wajahattaj/glavitu-alaska
+HF_MODEL_FILENAME=glavitu_global_weights.h5
+# Set HF_TOKEN only if the Hugging Face model repository is private.
+HF_TOKEN=
 
-8. **Create the yearly output package.**  
-   The resulting glacier outline, confidence raster, elevation raster, and metadata are written as a standardized package.
+EE_PROJECT=your-google-cloud-earth-engine-project-id
+DAGSHUB_REPO=saeed-taj/glacier_inference_cache
+# Optional: add a DagsHub user token to enable authenticated cache sync.
+DAGSHUB_USER_TOKEN=
+```
 
-9. **Upload the package to remote storage.**  
-   The package is uploaded to the DagsHub S3-compatible bucket in the background. The `meta.json` file is uploaded last so that the presence of metadata can be used as a completion indicator rather than treating a partially uploaded package as ready.
+Use the exact model filename and repo ID configured on Hugging Face. Do not commit `.env`, HF tokens, Earth Engine credentials, or DagsHub tokens. The `.env` file is ignored by Git.
 
-### 3.2 Cache-aware processing
+Authenticate Earth Engine once for the account that will run the pipeline:
 
-The cache checks are intended to reduce repeated downloads and inference runs:
+```bash
+conda activate "$PWD/venv310"
+earthengine authenticate
+```
 
-- A locally available completed package is reused.
-- A remotely available completed package is retrieved.
-- Previously fetched imagery is reused when possible.
-- Earth Engine is used when the required imagery is not already available.
+The configured `EE_PROJECT` must be a Google Cloud project enabled for Earth Engine and accessible to that account. The application uses the included reference file at `alaska_glacier_change_tracker/data/reference/rgi7_alaska_targets.gpkg` by default.
 
-This makes the workflow useful both for first-time processing and for repeated requests for results that have already been generated.
+### 5. Install frontend packages
 
-### 3.3 Background jobs and duplicate-request handling
+```bash
+cd glacier-frontend/glacier-frontend
+npm ci
+```
 
-Processing can take longer than a normal API request should remain open. The process endpoint therefore creates or reuses a background job and returns a job identifier. The client can poll the job endpoint to check the current state.
+## Run the application
 
-The job-handling logic is designed to be idempotent for a glacier/year:
+Start the backend from the application directory so it loads that directory's `.env`:
 
-- If the requested year is already ready, the API returns the existing ready result rather than starting another inference run.
-- If a job for the same glacier/year is already running, the API returns that existing job.
-- If neither condition applies, the backend creates a new job.
+```bash
+cd alaska_glacier_change_tracker
+source ../glacier_map/bin/activate
+uvicorn server.app:app --host 127.0.0.1 --port 8000 --workers 1
+```
 
-Requests for the same glacier/year share one job. Inference is currently serialized so that only one inference job runs at a time. This avoids duplicate processing for repeated requests, although it also means concurrent inference throughput is currently limited.
+The backend API is at `http://127.0.0.1:8000`. Check it with:
 
-## 4. REST API
+```bash
+curl http://127.0.0.1:8000/api/health
+```
 
-The backend currently exposes the following endpoints.
+In another terminal, run the frontend:
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `GET` | `/api/health` | Check API health. |
-| `GET` | `/api/glaciers` | List the glacier targets configured in the application. |
-| `GET` | `/api/glaciers/{glacier}/years` | List years and their availability/status for a glacier. |
-| `GET` | `/api/glaciers/{glacier}/years/{year}` | Retrieve the processed data/package for a glacier and year. |
-| `POST` | `/api/glaciers/{glacier}/years/{year}/process` | Request processing, reusing an existing result or job when possible. |
-| `GET` | `/api/jobs/{job_id}` | Retrieve a job's status and current processing step. |
+```bash
+cd glacier-frontend/glacier-frontend
+npm run dev
+```
 
-### 4.1 Example: request a year
+Open the Vite URL shown in the terminal (normally `http://localhost:5173`). In development, Vite proxies `/api` and `/files` requests to the backend on port 8000.
 
-Example request for Gulkana in 2016:
+To explore the frontend without the backend:
+
+```bash
+cd glacier-frontend/glacier-frontend
+npm run dev:mock
+```
+
+An optional `VITE_CESIUM_ION_TOKEN` improves Cesium terrain availability. The interface still runs without it.
+
+## Request an inference job
+
+The API lists configured glaciers and accepts on-demand processing requests. For example:
 
 ```bash
 curl -X POST \
   'http://127.0.0.1:8000/api/glaciers/gulkana/years/2016/process' \
-  -H 'accept: */*' \
+  -H 'accept: application/json' \
   -d ''
 ```
 
-The API returned HTTP `202 Accepted` with a job identifier:
-
-```json
-{
-  "glacier": "gulkana",
-  "year": 2016,
-  "status": "running",
-  "step": "checking_cache",
-  "source": null,
-  "error": null,
-  "job_id": "5e8a3f376a83",
-  "created": true
-}
-```
-
-The request returns without waiting for the entire imagery and inference workflow to finish. The processing continues as a background job.
-
-### 4.2 Monitor job progress
-
-The client can use the returned job ID:
+The response contains a `job_id`. Poll the job endpoint until its status is `ready` or `failed`:
 
 ```bash
-curl -X GET \
-  'http://127.0.0.1:8000/api/jobs/5e8a3f376a83' \
-  -H 'accept: */*'
+curl 'http://127.0.0.1:8000/api/jobs/<job_id>'
 ```
 
-## run backend using this cmd:
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+The first request for a year may take a long time. It can fetch Landsat imagery, download the model weights to the Hugging Face cache, run inference, and create the output package. Earth Engine authentication and the configured Cloud project are required when imagery is not already cached.
 
-During the test, the job progressed from `checking_cache` to `inferring`. The same endpoint can be called again to retrieve the latest job state.
+## Processing and storage behavior
 
-After processing, the job returned:
+For each glacier/year, the backend:
 
-```json
-{
-  "glacier": "gulkana",
-  "year": 2016,
-  "status": "ready",
-  "step": "ready",
-  "source": "computed",
-  "error": null,
-  "job_id": "5e8a3f376a83"
-}
+1. Reuses a complete local result package if one exists.
+2. Checks DagsHub for a cached package. If the remote cache is unavailable, it logs the failure and continues by computing the result.
+3. Reuses local imagery when available; otherwise fetches it from Earth Engine.
+4. Runs feature compilation, GlaViTU inference, polygon cleanup, clipping, and orthophoto generation in subprocesses.
+5. Writes the result locally and attempts to upload the package to DagsHub in the background.
+
+The model is resolved lazily from Hugging Face by the backend and passed to the inference script as a local file path. Hugging Face caches the downloaded file outside the Git repository. The weights should not be added to Git.
+
+Generated data is local and can require substantial disk space:
+
+- Raw imagery: `alaska_glacier_change_tracker/data/raw/`
+- Intermediate work: `alaska_glacier_change_tracker/work/`
+- Logs: `alaska_glacier_change_tracker/logs/`
+- Processed packages: `alaska_glacier_change_tracker/packages/`
+
+These are runtime data, not source code. Large demo rasters and the RGI source archive are also excluded from the repository. The configured GeoPackage reference file is included.
+
+Each completed package contains `outline.geojson`, `confidence.tif`, `elevation.tif`, `ortho.jpg`, and `meta.json`. Metadata records imagery provenance, model/weight checksum, processing parameters, quality flags, and comparison statistics.
+
+## API reference
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/health` | Check API status |
+| `GET` | `/api/glaciers` | List configured glaciers |
+| `GET` | `/api/glaciers/{glacier}/years` | List year availability |
+| `GET` | `/api/glaciers/{glacier}/years/{year}` | Get a local result and its file URLs |
+| `POST` | `/api/glaciers/{glacier}/years/{year}/process` | Load or compute a result |
+| `GET` | `/api/jobs/{job_id}` | Get processing-job status |
+
+## Tests and frontend build
+
+Run the API, catalog, and job tests from the API environment:
+
+```bash
+source glacier_map/bin/activate
+python -m pip install pytest httpx
+cd alaska_glacier_change_tracker
+python -m pytest tests/test_api.py tests/test_catalog.py tests/test_jobs.py
 ```
 
-This confirms that the requested year passed through the on-demand workflow and reached the ready state. The `source: computed` value indicates that the result was generated by processing rather than simply returned from an existing completed package.
+The full pipeline and script tests also execute geospatial processing and require the inference environment's geospatial dependencies.
 
-### 4.3 Observed job duration
+Build the frontend with:
 
-In this test, the recorded job start and finish timestamps were approximately 170 seconds apart (about 2 minutes 50 seconds). This is the total observed job duration. It should not be interpreted as the GlaViTU inference time alone because the job includes other pipeline stages.
-
-The workflow has also been tried in a free Google Colab T4 environment. A reliable stage-by-stage timing comparison between the Colab T4 and the local NVIDIA MX250 (2 GB) has not yet been completed.
-
-## 5. Output package
-
-Every processed glacier/year is organized into a consistent package:
-
-```text
-outline.geojson
-confidence.tif
-elevation.tif
-meta.json
+```bash
+cd glacier-frontend/glacier-frontend
+npm run build
 ```
 
-### 5.1 `outline.geojson`
+## Scientific interpretation and limitations
 
-Contains the predicted glacier boundary as geospatial vector features. The features include polygon-level properties such as area.
+The configured targets are Gulkana, Wolverine, and Mendenhall. RGI v7 is used as a reference inventory, not as exact ground truth for every Landsat acquisition year. Differences can reflect real glacier change, acquisition timing, seasonal snow, sensor characteristics, outline conventions, or processing settings.
 
-The GeoJSON can be opened in GIS software and can also be used by the planned frontend to display glacier boundaries on a map or as part of a 3D terrain experience.
+The project is intended to make provenance and quality information visible. IoU, Dice, area differences, and confidence values are useful diagnostics, but they do not by themselves validate a prediction or establish a temporal glacier-change trend. Review the imagery, outputs, and metadata before drawing scientific conclusions.
 
-### 5.2 `confidence.tif`
+## Licensing and attribution
 
-Contains the model's spatial confidence output. It allows users to inspect how confidence varies across the prediction rather than relying only on the final binary/vector outline.
-
-### 5.3 `elevation.tif`
-
-Contains elevation information associated with the output area. It can be used with the glacier geometry for terrain visualization and elevation-based analysis.
-
-### 5.4 `meta.json`
-
-Contains structured metadata describing the glacier, reference inventory, prediction, imagery, model, post-processing, spatial grid, software environment, processing run, output files, and quality information.
-
-The metadata is intended to make results traceable and interpretable. It is not just a record of the predicted area: it also preserves information needed to understand how the result was produced and what limitations should be considered.
-
-## 6. Metadata schema and research traceability
-
-The metadata records information in the following groups. The exact values vary by glacier and year.
-
-| Group | Information recorded |
-|---|---|
-| Schema | Metadata schema version. |
-| Glacier identity | Glacier name and RGI identifier. |
-| Year | Target imagery/output year. |
-| Prediction results | Predicted area, reference RGI area, area difference in km² and percentage, polygon count, perimeter, and pixel-count area. |
-| RGI comparison | Overlap area, predicted area outside the reference outline, reference area not predicted, reference polygon area, IoU, Dice, and clipping-buffer distance. |
-| Elevation statistics | Minimum, median, mean, and maximum elevation. |
-| Hypsometry | Glacier area distributed across 100 m elevation bands. |
-| Confidence | Mean confidence, configured low-confidence threshold, and fraction of the output below that threshold. |
-| RGI attributes | RGI ID, region codes, GLIMS ID, analysis/submission identifiers, reference source date, centroid coordinates, UTM zone, area, glacier class, glacier name, terminus coordinates, elevation attributes, slope, aspect, DEM source, length, and matched polygon information where available. |
-| Imagery provenance | Landsat sensor, seasonal acquisition window, maximum cloud threshold, number of scenes, DEM source, scene identifiers, per-scene cloud cover, valid-pixel fraction, optical percentile values, imagery status, and warnings. |
-| Model provenance | GlaViTU model/weights information, weights filename, SHA-256 hash, GlaViTU commit, patch size, median smoothing setting, and input pixel size. |
-| Post-processing | Minimum polygon area, polygon counts and areas before/after cleaning, and clipping-buffer setting. |
-| Spatial grid | CRS, pixel size, raster dimensions, and spatial bounds. |
-| Software environment | Python, GeoPandas, rasterio, and GDAL versions. |
-| Processing run | Processing timestamp, runtime, and application/pipeline commit. |
-| Output files | Names of the generated GeoJSON, confidence raster, elevation raster, and metadata file. |
-| Quality | Quality flags and warnings intended to help users identify results that need further inspection. |
-
-### 6.1 Example: Wolverine Glacier, 2005
-
-One generated Wolverine 2005 metadata record provides a concrete example of the information preserved by the package.
-
-**Area and RGI comparison**
-
-| Metric | Recorded value |
-|---|---:|
-| Predicted area | 17.2499 km² |
-| RGI reference area | 16.5436 km² |
-| Area difference | +0.7063 km² |
-| Area difference | +4.27% |
-| Overlap area | 16.2973 km² |
-| Predicted area outside RGI | 0.9526 km² |
-| RGI area not predicted | 0.2375 km² |
-| RGI polygon area used in comparison | 16.5348 km² |
-| IoU | 0.9319 |
-| Dice | 0.9648 |
-| Clipping buffer | 100 m |
-
-The record also reports a pixel-count area of approximately 17.2502 km², three output polygons, and a perimeter of approximately 29.299 km.
-
-**Elevation and confidence**
-
-| Metric | Recorded value |
-|---|---:|
-| Minimum elevation | 425 m |
-| Median elevation | 1,278 m |
-| Mean elevation | 1,222.4 m |
-| Maximum elevation | 1,666 m |
-| Mean confidence | 0.182 |
-| Low-confidence threshold | 0.5 |
-| Low-confidence fraction | 1.0 |
-
-**Imagery provenance**
-
-- Sensor: Landsat 5 (`LT05`).
-- Seasonal window: 20 July to 20 September.
-- Maximum configured cloud cover: 30%.
-- Number of scenes: 2.
-- DEM source: AW3D30.
-- Scene IDs: `LT05_068018_20050808` and `LT05_067018_20050918`.
-- Recorded scene cloud cover: 18% and 28%.
-- Valid-pixel fraction: 1.0.
-- Imagery status: `ok`.
-
-**Model and processing provenance**
-
-- Model weights: GlaViTU global weights.
-- Weights file: `glavitu_global_weights.h5`.
-- SHA-256: `b5e14245491a62995497aecb3d3628e6e8ca4efe93e85126467e78d1de48b564`.
-- GlaViTU commit: `8c4eead`.
-- Patch size: 384 pixels.
-- Median smoothing: 3.
-- Input pixel size: 10 m.
-- Minimum polygon area: 5,000 m².
-- Tile polygon count: 17 before cleaning and 14 after cleaning.
-- Tile area: 80.0173 km² before and 80.0113 km² after cleaning.
-- Spatial CRS: `EPSG:32606`.
-- Pixel size: 10 m.
-- Raster shape: 711 × 532.
-- Recorded environment: Python 3.10.22, GeoPandas 1.1.4, rasterio 1.4.4, GDAL 3.10.3.
-- Processing timestamp: `2026-11-20 15:36:51 UTC`.
-- Recorded runtime: 141.6 seconds.
-- Pipeline commit: `040a084`.
-
-### 6.2 Interpreting the metrics carefully
-
-The Wolverine 2005 example reports a high IoU and Dice score against the selected RGI outline, but its mean confidence is 0.182 and the low-confidence fraction is 1.0 under the configured threshold of 0.5. This is a quality signal that needs investigation.
-
-IoU and Dice measure spatial agreement with the selected reference outline. They do not prove that the model is correct, and the RGI outline should not automatically be treated as exact ground truth for the Landsat acquisition year. Differences can arise from reference dates, seasonal snow, sensor characteristics, mapping conventions, outline delineation, and the configured clipping buffer.
-
-Keeping comparison metrics, confidence information, imagery provenance, and warnings together is intended to make these issues visible to researchers rather than presenting one score or area value without context.
-
-## 7. Preliminary Gulkana observations
-
-An early comparison for Gulkana in 2013 produced an estimated model area of approximately 19.3 km², compared with approximately 17.6 km² for the RGI v7 reference.
-
-The spatial comparison was approximately:
-
-- Overlap: 16.18 km².
-- Predicted outside the RGI outline: 3.13 km².
-- RGI area not predicted: 1.37 km².
-- IoU: approximately 0.78.
-
-In the years checked so far (2003, 2006, and 2013), the predicted area was roughly 10 to 18% above the RGI reference area.
-
-These observations are preliminary sanity checks, not evidence of glacier growth or a validated temporal trend. The imagery years do not necessarily match the reference-outline date. Potential sources of discrepancy include seasonal snow near glacier margins, differences in outline delineation, the 100 m clipping buffer, and Landsat sensor transitions. A systematic year-to-year review is required before drawing conclusions about glacier change.
-
-## 8. Repository structure
-
-The application repository is organized to keep API handling, orchestration, configuration, geospatial processing, tests, and project documentation in separate areas.
-
-```text
-alaska_glacier_change_tracker/
-├── app/
-│   └── api/
-│       └── main.py
-├── config/
-│   └── glaciers.yaml
-├── data/
-│   ├── catalog.json
-│   ├── download_summary.csv
-│   ├── raw/
-│   └── reference/
-│       └── rgi7_alaska_targets.gpkg
-├── docs/
-│   ├── architecture.md
-│   ├── data_inventory.md
-│   ├── plan.md
-│   ├── preprocessing_stats.md
-│   ├── problem_scope.md
-│   └── research_review.md
-├── experiments/
-│   └── alaska_glacier_change_inference.ipynb
-├── server/
-│   ├── app.py
-│   ├── catalog.py
-│   ├── config.py
-│   ├── jobs.py
-│   ├── pipeline.py
-│   └── storage.py
-├── src/
-│   ├── change_detection/
-│   │   └── run_clean_inference.py
-│   ├── clipping/
-│   │   ├── clean_tiny_polygon.py
-│   │   ├── clipping.py
-│   │   └── gulkana_check_again.py
-│   ├── gee/
-│   │   └── fetch_rasters.py
-│   ├── package/
-│   │   └── make_package.py
-│   ├── postprocessing/
-│   │   └── clipping.py
-│   └── preprocessing/
-└── tests/
-    ├── test_api.py
-    ├── test_catalog.py
-    ├── test_jobs.py
-    ├── test_pipeline_e2e.py
-    └── test_scripts.py
-```
-
-### 8.1 Main repository areas
-
-- **`app/api/`** — API entry point and route definitions.
-- **`config/`** — glacier-specific configuration, including the configured glacier targets in `glaciers.yaml`.
-- **`data/`** — local catalog, download summary, raw data, and reference inventory data. Large datasets and generated outputs are not represented fully in this abbreviated tree.
-- **`docs/`** — project scope, architecture, research review, data inventory, preprocessing statistics, and planning notes.
-- **`experiments/`** — inference and experimentation notebook.
-- **`server/`** — application orchestration, configuration loading, catalog handling, job management, pipeline coordination, and storage integration.
-- **`src/gee/`** — Google Earth Engine imagery retrieval.
-- **`src/change_detection/`** — GlaViTU inference execution.
-- **`src/clipping/` and `src/postprocessing/`** — prediction cleanup and geospatial clipping/post-processing.
-- **`src/package/`** — creation of standardized output packages.
-- **`src/preprocessing/`** — imagery preparation and preprocessing utilities.
-- **`tests/`** — API, catalog, job, end-to-end pipeline, and script tests.
-
-The GlaViTU codebase is cloned and maintained separately from the application repository. It is used as the inference codebase by this application; it is not shown as a subdirectory in the tree above.
-
-The application currently uses a JSON catalog to track available years. A database has been deferred at this stage.
-
-## 9. Current implementation boundaries
-
-The following distinctions are important when interpreting the current status:
-
-- The automated backend is configured for Gulkana, Wolverine, and Mendenhall.
-- The full 2003–2026 time series has not yet been completely generated and reviewed for all three glaciers.
-- Preliminary area and RGI comparison values are not validated glacier-change measurements.
-- The observed 170-second job duration is an end-to-end job measurement, not a model-only inference benchmark.
-- The frontend has not yet been implemented.
-- Adding a glacier to configuration does not by itself establish that all its years have sufficient imagery or that its outputs are scientifically validated.
-
-## 10. Planned work
-
-### 10.1 Frontend and visualization
-
-Build the public-facing interface with:
-
-- A map and 3D terrain view.
-- Glacier outline visualization.
-- A year slider for exploring available years.
-- A comparison mode for viewing selected years side by side or overlaid.
-- A metadata/provenance panel showing imagery sources, model information, and processing details.
-- Data-quality information so users can distinguish available outputs from outputs that need further review.
-
-### 10.2 Historical time-series processing
-
-Process and review the historical years from 2003–2026 for the initial glacier targets. Review year-to-year consistency and identify years with limited imagery, unusual predictions, or potential sensor-related differences.
-
-### 10.3 Scientific and geospatial validation
-
-- Compare predictions against suitable reference outlines.
-- Investigate the effect of the clipping-buffer distance.
-- Examine the impact of seasonal snow and acquisition dates.
-- Review Landsat sensor transitions and years with limited valid imagery.
-- Avoid interpreting area differences as real glacier change until the temporal outputs have been checked.
-
-### 10.4 Extend to additional Alaska glaciers
-
-Use the existing configuration-driven workflow to add further glaciers. Candidate selection should consider historical imagery coverage, available reference outlines, research value, and the ability to evaluate the results. Each new glacier should be tested before being treated as a validated target.
-
-### 10.5 Performance evaluation
-
-Benchmark individual pipeline stages rather than reporting only one total duration. Compare local hardware with Colab T4 where possible, and identify whether imagery retrieval, preprocessing, inference, post-processing, or storage is the main bottleneck.
-
-## 11. Questions for maintainers and the research community
-
-1. **Reference outlines:** Is RGI v7 suitable as an initial reference for sanity checks, or would you recommend dated glacier outlines for temporal comparison?
-2. **Glacier prioritization:** Which additional Alaska glaciers should be prioritized after Gulkana, Wolverine, and Mendenhall, especially those with historical outlines or validation datasets?
-3. **Seasonal snow and delineation:** Are there datasets, methods, or mapping conventions you recommend for distinguishing actual glacier change from seasonal snow and differences in outline delineation?
-4. **Validation practice:** What validation strategy would you recommend when the available reference outline and satellite acquisition do not represent exactly the same date?
-
-## 12. Summary
-
-The main implementation milestone is that the workflow is no longer dependent on manually running each processing stage for every glacier/year. A client can request a glacier/year through the API, the backend checks local and remote caches, fetches missing imagery when necessary, runs GlaViTU, post-processes the prediction, creates a standardized output package, and exposes job progress through a job ID.
-
-The current configured targets are **Gulkana, Wolverine, and Mendenhall**. The project is designed to extend this workflow to additional Alaska glaciers through configuration. Its output packages include geospatial data and detailed metadata so that the results can support both public visualization and research inspection.
-
-The next major steps are to complete the frontend, generate and review the historical time series, strengthen validation and quality assessment, benchmark the processing stages, and expand the set of configured glaciers.
-
----
+The inference source includes its own license and attribution; retain those files when redistributing the monorepo. Confirm the applicable terms for the pretrained model weights and other datasets before redistributing them. The weights are hosted on Hugging Face and are not included in this repository.
