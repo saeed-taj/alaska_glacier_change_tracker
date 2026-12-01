@@ -1,0 +1,68 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+glacier_map/
+venv310/
+node_modules
+
+# Environment variables & secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Testing, linting & type-checking caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+
+# Local databases & logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+log.txt
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg
+wheels/
+
+# IDEs & editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+
+
+*.h5
+data/raw/
+packages/
+work/
+
+
+/alaska_glacier_change_tracker/RGI2000-v7.0-G-01_alaska.zip
+/alaska_glacier_change_tracker/RGI2000-v7.0-G-01_alaska/
+/alaska_glacier_change_tracker/src/preprocessing/demo_tiff_files/
+/alaska_glacier_change_tracker/data/raw/
+/alaska_glacier_change_tracker/RGI2000-v7.0-G-01_alaska.zip
+/scalable_glacier_mapping/demo_tiff_files/

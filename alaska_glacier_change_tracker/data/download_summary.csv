@@ -1,0 +1,176 @@
+
+[gulkana 2000] no scenes (sensors ['LT05'], cloud < 30%)
+[gulkana 2001] no scenes (sensors ['LT05'], cloud < 30%)
+[gulkana 2002] no scenes (sensors ['LT05'], cloud < 30%)
+[gulkana 2003] ok: 4 scene(s), valid 100%, p1-p99 [0.020716508850455284, 1.0016955137252808]
+[gulkana 2004] ok: 5 scene(s), valid 100%, p1-p99 [0.00905694905668497, 0.6566842198371887]
+[gulkana 2005] ok: 2 scene(s), valid 100%, p1-p99 [0.0067796045914292336, 0.7764381170272827]
+[gulkana 2006] ok: 3 scene(s), valid 100%, p1-p99 [0.014110269956290722, 1.1091094017028809]
+[gulkana 2007] ok: 1 scene(s), valid 100%, p1-p99 [0.006852481048554182, 0.7900117635726929]
+[gulkana 2008] ok: 1 scene(s), valid 100%, p1-p99 [0.0, 0.931365430355072]
+[gulkana 2009] ok: 3 scene(s), valid 100%, p1-p99 [0.013635572046041489, 0.7146627902984619]
+[gulkana 2010] no scenes (sensors ['LT05'], cloud < 30%)
+[gulkana 2011] no scenes (sensors ['LT05'], cloud < 30%)
+[gulkana 2012] ok: 1 scene(s), valid 100%, p1-p99 [0.004997990559786558, 0.7408899068832397]
+[gulkana 2013] ok: 5 scene(s), valid 100%, p1-p99 [0.0029615287203341722, 1.2563910484313965]
+[gulkana 2014] no scenes (sensors ['LC08'], cloud < 30%)
+[gulkana 2015] already fetched, skipping
+[gulkana 2016] ok: 1 scene(s), valid 100%, p1-p99 [0.019390717148780823, 0.7512677907943726]
+[gulkana 2017] no scenes (sensors ['LC08'], cloud < 30%)
+[gulkana 2018] ok: 4 scene(s), valid 100%, p1-p99 [0.02932056412100792, 0.8821215033531189]
+[gulkana 2019] ok: 2 scene(s), valid 100%, p1-p99 [0.015337005257606506, 0.6834845542907715]
+[gulkana 2020] ok: 3 scene(s), valid 100%, p1-p99 [0.004517454653978348, 0.9407599568367004]
+[gulkana 2021] ok: 5 scene(s), valid 100%, p1-p99 [0.013730819337069988, 1.0235536098480225]
+[gulkana 2022] ok: 2 scene(s), valid 100%, p1-p99 [0.02499261312186718, 1.1425827741622925]
+[gulkana 2023] ok: 5 scene(s), valid 0%, p1-p99 [-0.6110652685165405, 0.007452015299350023]
+[gulkana 2024] ok: 5 scene(s), valid 100%, p1-p99 [0.006804573815315962, 1.0311225652694702]
+[gulkana 2025] ok: 5 scene(s), valid 14%, p1-p99 [-0.01303368154913187, 0.3448508381843567]
+[gulkana 2026] ok: 5 scene(s), valid 0%, p1-p99 [-0.7044159770011902, 0.002688636304810643]
+[wolverine] DEM + slope: 1569x1728 px, EPSG:32606
+/home/wajahat/Alaska_glacier/glacier_map/lib/python3.13/site-packages/ee/deprecation.py:215: DeprecationWarning: 
+
+Attention required for JAXA/ALOS/AW3D30/V3_2! You are using a deprecated asset.
+To make sure your code keeps working, please update it.
+This dataset has been superseded by JAXA/ALOS/AW3D30/V4_1
+
+Learn more: https://developers.google.com/earth-engine/datasets/catalog/JAXA_ALOS_AW3D30_V3_2
+
+  warnings.warn(warning, category=DeprecationWarning)
+[wolverine 2000] no scenes (sensors ['LT05'], cloud < 30%)
+[wolverine 2001] no scenes (sensors ['LT05'], cloud < 30%)
+[wolverine 2002] no scenes (sensors ['LT05'], cloud < 30%)
+[wolverine 2003] ok: 3 scene(s), valid 100%, p1-p99 [0.0032217889092862606, 0.7873543500900269]
+[wolverine 2004] no scenes (sensors ['LT05'], cloud < 30%)
+[wolverine 2005] ok: 2 scene(s), valid 100%, p1-p99 [0.011124003678560257, 0.7551775574684143]
+[wolverine 2006] ok: 2 scene(s), valid 100%, p1-p99 [0.0029125146102160215, 0.8413593173027039]
+[wolverine 2007] ok: 1 scene(s), valid 58%, p1-p99 [-0.00023611728101968765, 0.8368980884552002]
+[wolverine 2008] no scenes (sensors ['LT05'], cloud < 30%)
+[wolverine 2009] ok: 2 scene(s), valid 71%, p1-p99 [0.0, 0.8282933831214905]
+[wolverine 2010] ok: 3 scene(s), valid 100%, p1-p99 [0.030228160321712494, 0.7093315720558167]
+[wolverine 2011] no scenes (sensors ['LT05'], cloud < 30%)
+[wolverine 2012] ok: 3 scene(s), valid 100%, p1-p99 [0.0065209101885557175, 0.7452292442321777]
+[wolverine 2013] ok: 3 scene(s), valid 100%, p1-p99 [0.005047547165304422, 0.8351666331291199]
+[wolverine 2014] ok: 1 scene(s), valid 100%, p1-p99 [0.005095252767205238, 0.7898274660110474]
+[wolverine 2015] ok: 4 scene(s), valid 100%, p1-p99 [0.008566202595829964, 0.8465671539306641]
+[wolverine 2016] ok: 3 scene(s), valid 100%, p1-p99 [0.004124116618186235, 0.8967809081077576]
+[wolverine 2017] ok: 1 scene(s), valid 100%, p1-p99 [0.003155512735247612, 0.8692254424095154]
+[wolverine 2018] ok: 4 scene(s), valid 100%, p1-p99 [0.004272990394383669, 0.83702152967453]
+[wolverine 2019] ok: 5 scene(s), valid 100%, p1-p99 [0.007342113181948662, 0.7353869080543518]
+[wolverine 2020] ok: 3 scene(s), valid 100%, p1-p99 [0.00422173086553812, 0.7901287078857422]
+[wolverine 2021] ok: 2 scene(s), valid 100%, p1-p99 [0.009530333802103996, 0.8040522933006287]
+[wolverine 2022] ok: 3 scene(s), valid 100%, p1-p99 [0.008090813644230366, 0.9040318727493286]
+[wolverine 2023] ok: 5 scene(s), valid 52%, p1-p99 [-0.06027313694357872, 0.34184637665748596]
+[wolverine 2024] ok: 5 scene(s), valid 100%, p1-p99 [0.005685391370207071, 0.8472338914871216]
+[wolverine 2025] ok: 5 scene(s), valid 100%, p1-p99 [0.0061831846833229065, 0.9138110280036926]
+[wolverine 2026] ok: 5 scene(s), valid 100%, p1-p99 [0.00478326203301549, 0.849329948425293]
+[mendenhall] DEM + slope: 2403x2658 px, EPSG:32608
+[mendenhall 2000] no scenes (sensors ['LT05'], cloud < 30%)
+[mendenhall 2001] no scenes (sensors ['LT05'], cloud < 30%)
+[mendenhall 2002] no scenes (sensors ['LT05'], cloud < 30%)
+[mendenhall 2003] ok: 2 scene(s), valid 100%, p1-p99 [0.0025780301075428724, 0.8459035754203796]
+[mendenhall 2004] ok: 5 scene(s), valid 100%, p1-p99 [0.006234410218894482, 0.8226181268692017]
+[mendenhall 2005] ok: 1 scene(s), valid 100%, p1-p99 [0.002614761935546994, 0.8425121903419495]
+[mendenhall 2006] ok: 2 scene(s), valid 100%, p1-p99 [0.0046126809902489185, 0.899745523929596]
+[mendenhall 2007] ok: 1 scene(s), valid 0%, p1-p99 [0.0, 0.08283248543739319]
+[mendenhall 2008] no scenes (sensors ['LT05'], cloud < 30%)
+[mendenhall 2009] ok: 4 scene(s), valid 100%, p1-p99 [0.005186930764466524, 0.8976349830627441]
+[mendenhall 2010] no scenes (sensors ['LT05'], cloud < 30%)
+[mendenhall 2011] no scenes (sensors ['LT05'], cloud < 30%)
+[mendenhall 2012] ok: 2 scene(s), valid 89%, p1-p99 [0.0, 0.7469078898429871]
+[mendenhall 2013] ok: 1 scene(s), valid 100%, p1-p99 [0.005509261507540941, 0.9522920250892639]
+[mendenhall 2014] no scenes (sensors ['LC08'], cloud < 30%)
+[mendenhall 2015] ok: 1 scene(s), valid 100%, p1-p99 [0.02105969376862049, 0.831557035446167]
+[mendenhall 2016] no scenes (sensors ['LC08'], cloud < 30%)
+[mendenhall 2017] no scenes (sensors ['LC08'], cloud < 30%)
+[mendenhall 2018] ok: 3 scene(s), valid 100%, p1-p99 [0.0054456270299851894, 0.8909462094306946]
+[mendenhall 2019] ok: 2 scene(s), valid 100%, p1-p99 [0.007413418032228947, 0.7811496257781982]
+[mendenhall 2020] ok: 2 scene(s), valid 100%, p1-p99 [0.004433019552379847, 1.008514404296875]
+[mendenhall 2021] ok: 2 scene(s), valid 100%, p1-p99 [0.008139342069625854, 0.9507209062576294]
+[mendenhall 2022] ok: 2 scene(s), valid 100%, p1-p99 [0.019455650821328163, 0.9633775949478149]
+[mendenhall 2023] ok: 5 scene(s), valid 100%, p1-p99 [0.007610507775098085, 0.8672100901603699]
+[mendenhall 2024] ok: 3 scene(s), valid 100%, p1-p99 [0.007193564437329769, 0.9242058396339417]
+[mendenhall 2025] ok: 2 scene(s), valid 100%, p1-p99 [0.004795402754098177, 0.9838249087333679]
+[mendenhall 2026] ok: 5 scene(s), valid 100%, p1-p99 [0.00539707625284791, 0.9806521534919739]
+
+summary:
+gulkana 2000 no_scenes
+gulkana 2001 no_scenes
+gulkana 2002 no_scenes
+gulkana 2003 ok
+gulkana 2004 ok 
+gulkana 2005 ok
+gulkana 2006 ok
+gulkana 2007 ok
+gulkana 2008 ok
+gulkana 2009 ok
+gulkana 2010 no_scenes
+gulkana 2011 no_scenes
+gulkana 2012 ok
+gulkana 2013 ok
+gulkana 2014 no_scenes
+gulkana 2015 cached
+gulkana 2016 ok
+gulkana 2017 no_scenes
+gulkana 2018 ok
+gulkana 2019 ok
+gulkana 2020 ok
+gulkana 2021 ok
+gulkana 2022 ok
+gulkana 2023 ok
+gulkana 2024 ok
+gulkana 2025 ok
+gulkana 2026 ok
+wolverine 2000 no_scenes
+wolverine 2001 no_scenes
+wolverine 2002 no_scenes
+wolverine 2003 ok
+wolverine 2004 no_scenes
+wolverine 2005 ok
+wolverine 2006 ok
+wolverine 2007 ok
+wolverine 2008 no_scenes
+wolverine 2009 ok
+wolverine 2010 ok
+wolverine 2011 no_scenes
+wolverine 2012 ok
+wolverine 2013 ok
+wolverine 2014 ok
+wolverine 2015 ok
+wolverine 2016 ok
+wolverine 2017 ok
+wolverine 2018 ok
+wolverine 2019 ok
+wolverine 2020 ok
+wolverine 2021 ok
+wolverine 2022 ok
+wolverine 2023 ok
+wolverine 2024 ok
+wolverine 2025 ok
+wolverine 2026 ok
+mendenhall 2000 no_scenes
+mendenhall 2001 no_scenes
+mendenhall 2002 no_scenes
+mendenhall 2003 ok
+mendenhall 2004 ok
+mendenhall 2005 ok
+mendenhall 2006 ok
+mendenhall 2007 ok
+mendenhall 2008 no_scenes
+mendenhall 2009 ok
+mendenhall 2010 no_scenes
+mendenhall 2011 no_scenes
+mendenhall 2012 ok
+mendenhall 2013 ok
+mendenhall 2014 no_scenes
+mendenhall 2015 ok
+mendenhall 2016 no_scenes
+mendenhall 2017 no_scenes
+mendenhall 2018 ok
+mendenhall 2019 ok
+mendenhall 2020 ok
+mendenhall 2021 ok
+mendenhall 2022 ok
+mendenhall 2023 ok
+mendenhall 2024 ok
+mendenhall 2025 ok
+mendenhall 2026 ok

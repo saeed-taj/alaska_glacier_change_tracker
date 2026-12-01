@@ -1,0 +1,71 @@
+{
+  "mendenhall": {
+    "2018": {
+      "status": "ready",
+      "area_km2_predicted": 151.2733,
+      "area_km2_rgi": 109.3589,
+      "processed_at": "2026-12-01T16:25:26+00:00",
+      "synced": true
+    },
+    "2019": {
+      "status": "ready",
+      "area_km2_predicted": 144.4606,
+      "area_km2_rgi": 109.3589,
+      "processed_at": "2026-12-01T18:31:01+00:00",
+      "synced": true
+    }
+  },
+  "wolverine": {
+    "2005": {
+      "status": "ready",
+      "area_km2_predicted": 17.2499,
+      "area_km2_rgi": 16.5436,
+      "processed_at": "2026-11-20T15:36:51+00:00",
+      "synced": true
+    }
+  },
+  "gulkana": {
+    "2019": {
+      "status": "ready",
+      "area_km2_predicted": 24.6031,
+      "area_km2_rgi": 17.5667,
+      "processed_at": "2026-11-27T21:52:41+00:00",
+      "synced": true
+    },
+    "2005": {
+      "status": "ready",
+      "area_km2_predicted": 17.5458,
+      "area_km2_rgi": 17.5667,
+      "processed_at": "2026-11-24T13:31:18+00:00",
+      "synced": true
+    },
+    "2004": {
+      "status": "ready",
+      "area_km2_predicted": 17.8238,
+      "area_km2_rgi": 17.5667,
+      "processed_at": "2026-11-23T18:11:34+00:00",
+      "synced": true
+    },
+    "2018": {
+      "status": "ready",
+      "area_km2_predicted": 31.2563,
+      "area_km2_rgi": 17.5667,
+      "processed_at": "2026-11-27T21:33:34+00:00",
+      "synced": true
+    },
+    "2003": {
+      "status": "ready",
+      "area_km2_predicted": 20.6198,
+      "area_km2_rgi": 17.5667,
+      "processed_at": "2026-11-21T12:03:36+00:00",
+      "synced": true
+    },
+    "2016": {
+      "status": "ready",
+      "area_km2_predicted": 16.8287,
+      "area_km2_rgi": 17.5667,
+      "processed_at": "2026-11-20T14:50:46+00:00",
+      "synced": true
+    }
+  }
+}
