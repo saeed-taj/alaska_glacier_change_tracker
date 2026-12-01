@@ -13,6 +13,8 @@ The repository is a monorepo: clone it once to get the application, inference so
 - The full 2003–present time series has not been generated and scientifically reviewed for every glacier.
 - Area and overlap comparisons against RGI v7 are reference checks, not proof of year-specific ground truth or validated glacier change.
 
+![Project pipeline](alaska_glacier_change_tracker/assets/image3.png)
+
 ## Repository layout
 
 ```text
